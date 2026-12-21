@@ -1,0 +1,110 @@
+[
+  {
+    "article_id": "KB0001",
+    "title": "VPN will not connect",
+    "category": "network",
+    "keywords": "vpn,remote,connect,tunnel,anyconnect,globalprotect,work from home,cannot connect",
+    "steps": "1. Check that your home internet works by opening any public website. 2. Fully quit the VPN app and open it again. 3. Sign in again with your company account and approve the MFA prompt. 4. If it still fails, restart your laptop and try once more. 5. Note the exact error message shown by the VPN app.",
+    "escalate_when": "Several people cannot connect, or the VPN shows a certificate or server error.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0002",
+    "title": "Reset a forgotten password",
+    "category": "identity_access",
+    "keywords": "password,forgot,reset,expired,change password,cannot login,sign in",
+    "steps": "1. Open the self-service password reset page from the company login screen. 2. Choose Forgot password. 3. Verify yourself with your registered phone or authenticator app. 4. Choose a new password that meets the policy shown on screen. 5. Sign out of all apps and sign in again with the new password.",
+    "escalate_when": "You cannot verify your identity, or the reset page shows an error.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0003",
+    "title": "Outlook not syncing or not opening",
+    "category": "microsoft_365",
+    "keywords": "outlook,email,mail,not syncing,inbox,not opening,stuck,send receive",
+    "steps": "1. Check that you can open Outlook on the web in a browser. 2. Close Outlook fully and reopen it. 3. In Outlook, use Send/Receive and then Update Folder. 4. Restart Outlook in safe mode to rule out add-ins. 5. If Outlook on the web works but the app does not, note the error and report it.",
+    "escalate_when": "Outlook on the web also fails, or the whole team has mail issues.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0004",
+    "title": "Office Wi-Fi not working",
+    "category": "network",
+    "keywords": "wifi,wi-fi,wireless,internet,network,office internet,no internet,disconnected",
+    "steps": "1. Turn Wi-Fi off and on again on your device. 2. Forget the office network and reconnect with your company sign-in. 3. Try another nearby access point or a wired cable if available. 4. Ask a colleague whether their internet works.",
+    "escalate_when": "More than one person in the same area has no internet. Treat this as a possible outage.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0005",
+    "title": "Laptop is very slow",
+    "category": "hardware",
+    "keywords": "slow,laptop,computer,performance,lag,freezing,hanging,takes long",
+    "steps": "1. Restart the laptop if it has not been restarted in the last few days. 2. Close browser tabs and apps you are not using. 3. Open Task Manager and check if one app uses most of the memory or CPU. 4. Install pending system updates and restart. 5. Make sure at least 15 percent of disk space is free.",
+    "escalate_when": "The laptop is still slow after these steps, makes unusual noises, or is overheating.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0006",
+    "title": "Request new software",
+    "category": "software",
+    "keywords": "install,software,application,app,request software,need software,license,download",
+    "steps": "1. Check the company software portal; approved apps can be installed from there yourself. 2. If the app is not in the portal, raise a software request with the business reason. 3. Your manager approves the request. 4. Licensed software may need a cost centre approval.",
+    "escalate_when": "The app is not in the portal. This becomes a service request for approval.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0007",
+    "title": "Printer not printing",
+    "category": "hardware",
+    "keywords": "printer,print,printing,scanner,paper jam,print queue,cannot print",
+    "steps": "1. Check that the printer is on and shows no error or paper jam. 2. Make sure you picked the right printer name. 3. Clear stuck jobs in the print queue and print again. 4. Remove and re-add the printer from the company printer list.",
+    "escalate_when": "The printer shows a hardware error or nobody can print to it.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0008",
+    "title": "Microsoft Teams audio, video or sign-in issues",
+    "category": "microsoft_365",
+    "keywords": "teams,meeting,call,audio,microphone,camera,video,chat,cannot join",
+    "steps": "1. In Teams settings, check that the right microphone, speaker and camera are selected. 2. Quit Teams fully and reopen it. 3. Clear the Teams cache and sign in again. 4. Try joining the meeting from Teams on the web.",
+    "escalate_when": "Teams fails for many people at once.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0009",
+    "title": "Clear browser cache when a web app misbehaves",
+    "category": "software",
+    "keywords": "browser,chrome,edge,cache,cookies,page not loading,website,web app,blank page",
+    "steps": "1. Open the page in a private window to test. 2. Clear cached images and files and cookies for the last 7 days. 3. Close and reopen the browser. 4. Try a different supported browser.",
+    "escalate_when": "The page fails in every browser for you and others.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0010",
+    "title": "Request access to a Power BI report",
+    "category": "access_request",
+    "keywords": "power bi,powerbi,report,dashboard,access,permission,workspace,request access",
+    "steps": "1. Open the report link and select Request access, adding a short business reason. 2. The report owner or your manager approves the request. 3. Access is never granted by the chat assistant; it always needs owner approval.",
+    "escalate_when": "There is no Request access button. This becomes a service request for the approval queue.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0011",
+    "title": "Account locked out",
+    "category": "identity_access",
+    "keywords": "locked,lockout,account locked,too many attempts,disabled account,blocked",
+    "steps": "1. Wait 15 minutes; most lockouts clear by themselves. 2. Use self-service password reset to unlock and set a new password. 3. Update the saved password on your phone mail app, because an old saved password causes repeat lockouts.",
+    "escalate_when": "The account locks again right after unlocking, which can be a security sign.",
+    "last_updated": "2026-12-01"
+  },
+  {
+    "article_id": "KB0012",
+    "title": "Multi-factor authentication (MFA) problems",
+    "category": "identity_access",
+    "keywords": "mfa,2fa,authenticator,otp,verification code,new phone,approve sign in,two factor",
+    "steps": "1. Check your phone has internet and the correct time. 2. Open the authenticator app and approve the request, or use the code shown. 3. If you changed phones, sign in from a registered device and add the new phone in your security info page.",
+    "escalate_when": "You lost your registered phone. Identity must be verified by the Identity and Access team; MFA is never removed through chat.",
+    "last_updated": "2026-12-01"
+  }
+]
