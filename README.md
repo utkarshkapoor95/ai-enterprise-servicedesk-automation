@@ -1,0 +1,123 @@
+# AI Enterprise Service Desk
+
+Repo: `ai-enterprise-servicedesk-automation`
+
+An AI-powered IT service desk built in n8n and connected to ServiceNow. Employees describe a problem in chat. AI sorts it, a knowledge base offers a fix, and only unresolved or high-impact issues become a real ServiceNow incident, routed to the right group with the right priority. Employees can also ask for the status of any ticket.
+
+> Portfolio project. All data is synthetic. Not affiliated with any employer.
+
+**Live demo:** https://servicedesk.autothynk.com (talks to the published workflow, 60 messages a day)
+
+## Status (21 Dec 2026)
+
+| Part | Status |
+|---|---|
+| Chat, AI sorting, checks, priority, routing, knowledge base, "Did this resolve your issue?" | Working |
+| ServiceNow incident creation, duplicate check, assignment group | Working on a ServiceNow developer instance. Real incidents INC0010001 to INC0010006 created in testing |
+| Ticket status lookup ("status of INC0010004") | Working, reads live data from ServiceNow |
+| Error alert workflow | Published, logs failures of the live workflow to a table |
+| AI model | Groq, `openai/gpt-oss-120b` |
+| Azure OpenAI | Azure-ready slot built and switched off. The student Azure account has 0 quota for chat models |
+| Tests | 14 of 14 passed with real ServiceNow (see `tests/test_results.md`) |
+| Demo web page | `docs/index.html`, live at servicedesk.autothynk.com. Chat calls the published workflow over HTTPS and falls back to recorded runs |
+| Public entry | Webhook `GET /webhook/servicedesk-chat`, origin check, 60 messages a day, input checks |
+
+## What it does
+
+1. **Employee asks** in chat: "My VPN keeps disconnecting."
+2. **Route**: is this a new problem, a reply to "Did this resolve your issue?", or a ticket status question?
+3. **Guardrail** (fixed rules) catches prompt injection and requests for admin rights or security bypasses.
+4. **AI triage** returns strict JSON: summary, category, ticket type (incident, service request, how-to, security), affected users, business impact, urgency, team, confidence.
+5. **Validation** in JavaScript forces every field into an allowed value. If the AI call fails, keyword rules sort the message instead.
+6. **Priority**: impact x urgency gives P1 to P5. ServiceNow calculates the same priority from the same two inputs, and in testing they matched every time.
+7. **Knowledge base**: keyword search over 12 IT articles in an n8n Data Table.
+8. **Decision**: self-service fix, ask for details, or create a ticket (security items, P1 and P2, service requests, anything without a fix).
+9. **Feedback**: Yes closes it with no ticket. No or Need human escalates with the full context.
+10. **ServiceNow**: duplicate check by correlation ID, assignment group looked up by name, incident created with impact, urgency, category and a full description. The reply shows the real INC number.
+11. **Status lookup**: "What is the status of INC0010004?" reads state, priority and group live from ServiceNow. Our own ASD references are looked up in the ticket log.
+12. **Safety net**: if ServiceNow fails, the ticket stays in the ticket log and the reply says so. The workflow never invents a ticket number.
+
+## Architecture
+
+```
+Employee chat -> Config -> Normalize + guardrail -> Route Message
+  Feedback reply -> Load last conversation -> Handle feedback -> Resolved | Escalate | Nothing open
+  Ticket status  -> ServiceNow number: Get incident by number | ASD reference: Find in ticket log -> Reply
+  New request    -> Build AI prompt -> Groq (or Azure OpenAI) -> Validate -> Priority and routing
+                 -> Knowledge base -> Keyword match -> Self-service | Ask for details | Ticket
+Ticket -> Find duplicate -> Find assignment group -> Create incident -> Read result -> Ticket log -> Reply
+Any production failure -> "AI ServiceDesk - Error Alerts" -> sd_error_log
+```
+
+More detail: `docs/architecture.md` and `docs/node-by-node.md`.
+
+## Data Tables (n8n)
+
+| Table | Purpose |
+|---|---|
+| `sd_kb_articles` | 12 synthetic IT help articles |
+| `sd_conversations` | One row per chat: suggested article, status (awaiting_feedback, resolved_self_service, escalated) |
+| `sd_ticket_log` | Every ticket with priority, team, description, ServiceNow number and status |
+| `sd_error_log` | Workflow failures caught by the error alert workflow |
+
+## Priority matrix
+
+| Impact \ Urgency | High | Medium | Low |
+|---|---|---|---|
+| High (site, department, enterprise) | P1 | P2 | P3 |
+| Medium (team) | P2 | P3 | P4 |
+| Low (one person) | P3 | P4 | P5 |
+
+Security items are never lower than P2. P1 and P2 skip self-service.
+
+## Routing
+
+| Team in the workflow | ServiceNow group (developer instance) |
+|---|---|
+| Network | Network |
+| Microsoft 365 | Software |
+| Desktop Support | Hardware |
+| Identity and Access | Help Desk |
+| Service Request Queue | Service Desk |
+| Security Review | IT Securities |
+| General Service Desk | Service Desk |
+
+Groups are looked up by name when the ticket is created, so no internal IDs are hard-coded.
+
+## Swapping the AI model
+
+The AI call is a plain HTTP request in the OpenAI chat-completions format, which Groq and Azure OpenAI both use. Set `llm_provider` to `azure` in `Config`, fill in `azure_endpoint`, switch on `AI Triage (Azure OpenAI)` and give it an `api-key` credential. See `docs/azure-openai-setup.md`.
+
+## Files
+
+| Path | What |
+|---|---|
+| `workflow/ai-servicedesk-employee-support.json` | Main workflow, credentials and IDs removed |
+| `workflow/ai-servicedesk-error-alerts.json` | Error alert workflow |
+| `data/kb_articles.json` | The 12 knowledge base articles |
+| `tests/test_results.md`, `tests/test_results.json` | Real test runs with n8n run numbers and ServiceNow incident numbers |
+| `site/index.html` | Demo web page |
+| `docs/` | Architecture, node notes, ServiceNow and Azure setup, and the demo page (index.html) |
+
+## Import
+
+1. Import both workflow files in n8n.
+2. Create the four Data Tables (columns as above) and load `data/kb_articles.json`.
+3. Replace the `ID_OF_...` placeholders and add your Groq and ServiceNow credentials.
+4. In the main workflow's settings, pick "AI ServiceDesk - Error Alerts" as the error workflow.
+5. Chat: "My VPN keeps disconnecting".
+
+## Tech
+
+n8n 2.34 · Chat Trigger · HTTP Request · JavaScript Code nodes · Switch / If · Data Tables · ServiceNow (Table API through the n8n node) · Error Trigger · Groq · Azure OpenAI ready
+
+## Live demo entry (added 22 Dec 2026)
+
+The demo page cannot use n8n's built-in chat box, so the workflow has a second entry for the page:
+
+1. **Web Chat (public page)**: a Webhook that takes `message` and `session`, only answers the demo page's address (CORS) and never caches.
+2. **Web Chat Gate**: checks the message (not empty, under 500 characters) and counts messages per day in the workflow's own storage. After 60 in one day it stops, like the Lab0 "Try it" limit.
+3. **Accepted?**: accepted messages join the normal flow at Config; others get a friendly reply.
+4. The webhook answers with whatever the last reply node says, so every path (fix, question, ticket, status, guardrail) works from the page.
+
+The page itself holds no keys or passwords. Everything secret stays in n8n credentials.
