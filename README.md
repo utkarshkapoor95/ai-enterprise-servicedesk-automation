@@ -96,7 +96,7 @@ The AI call is a plain HTTP request in the OpenAI chat-completions format, which
 | `workflow/ai-servicedesk-error-alerts.json` | Error alert workflow |
 | `data/kb_articles.json` | The 12 knowledge base articles |
 | `tests/test_results.md`, `tests/test_results.json` | Real test runs with n8n run numbers and ServiceNow incident numbers |
-| `site/index.html` | Demo web page |
+| `docs/index.html` | Demo web page (served at servicedesk.autothynk.com) |
 | `docs/` | Architecture, node notes, ServiceNow and Azure setup, and the demo page (index.html) |
 
 ## Import
