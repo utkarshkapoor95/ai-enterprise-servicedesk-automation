@@ -1,6 +1,35 @@
 # Node by node
 
-Workflow: **AI ServiceDesk - Employee Support** (published). 63 nodes including 5 sticky notes. Companion workflows: **AI ServiceDesk - Error Alerts** and **AI ServiceDesk - ServiceNow Setup Check**.
+## Version 2 (live): AI ServiceDesk v2 - AI Brain
+
+19 nodes including 1 sticky note. Published, and the demo page talks to it at `/webhook/servicedesk-chat-v2`.
+
+| Node | Type | What it does |
+|---|---|---|
+| Web Chat | Webhook | Takes `message` and `session` from the demo page. Answers only the page's address and never caches. |
+| Gate | Code (JS) | Checks the message (not empty, under 500 characters), counts 60 messages a day, runs fixed safety rules (prompt injection, admin rights, security bypass, someone else's account) and loads the last 10 messages of this chat from the workflow's own storage. |
+| Accepted? | If | Accepted messages go on; others get Reply: Limit. |
+| Reply: Limit | Code (JS) | Friendly answer for an empty, too long or over-limit message. |
+| Load Knowledge Base | Data Table (get) | Reads the 12 help articles from `sd_kb_articles`. |
+| Find Chat Tickets | Data Table (get) | Finds tickets this chat already opened, from `sd_ticket_log`. |
+| Build Brain Prompt | Code (JS) | Builds one Groq request: the rules, the articles, this chat's tickets with their time targets, the chat so far and the new message (marked as data). |
+| AI Brain (Groq) | HTTP Request | One call to `openai/gpt-oss-120b` that returns JSON: action (reply, create_ticket, add_note, check_status), the reply text, the article used and the ticket fields. Retries up to 3 times. Errors do not stop the workflow. |
+| Decide Action | Code (JS) | Fixed rules the AI cannot change: the safety check wins, priority from impact x urgency (security never below P2, with a matching pair sent to ServiceNow), real ServiceNow group, no second ticket for the same problem (becomes a note), a real time target for "how long" questions, and a safe fallback if the AI answer cannot be read. |
+| Action? | Switch | Open ticket, Note or status, or Just reply. |
+| Find Group | ServiceNow (get many) | Looks up the assignment group by name. |
+| Find Caller | ServiceNow (get many) | Looks up the demo caller user (a ServiceNow sample user, no real names). |
+| Create Incident | ServiceNow (create) | Creates the incident with short description, description (the chat, what was tried, priority reasons), impact, urgency, category, group and caller. ServiceNow issues the number. |
+| Log Ticket | Data Table (insert) | Saves the ticket with this chat's session id so follow-ups know about it. |
+| Find Incident | ServiceNow (get many) | Reads the ticket live by its INC number. |
+| Is Note? | If | Adds a note, or only reports the status. |
+| Add Note | ServiceNow (update) | Writes the new detail onto the ticket as a work note. |
+| Final Reply | Code (JS) | Fills in [TICKET], [TEAM], [PRIORITY] and [STATUS] with real values, makes sure every ticket reply names the ticket, removes time promises like "shortly", blocks any INC number that is not real, and saves the turn in chat memory (last 12 messages, 2 days). |
+
+---
+
+## Version 1 (kept, switched off)
+
+Workflow: **AI ServiceDesk - Employee Support** (switched off on 22 Dec 2026, kept for reference). 63 nodes including 5 sticky notes. Companion workflows: **AI ServiceDesk - Error Alerts** and **AI ServiceDesk - ServiceNow Setup Check**.
 
 ## Entry
 

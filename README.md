@@ -6,23 +6,48 @@ An AI-powered IT service desk built in n8n and connected to ServiceNow. Employee
 
 > Portfolio project. All data is synthetic. Not affiliated with any employer.
 
-**Live demo:** https://servicedesk.autothynk.com (talks to the published workflow, 60 messages a day)
+**Live demo:** https://servicedesk.autothynk.com (talks to the published v2 workflow, 60 messages a day)
 
-## Status (21 Dec 2026)
+## Version 2: one AI brain, 19 nodes (22 Dec 2026, now live)
+
+The live chat now runs on **AI ServiceDesk v2 - AI Brain**, a slimmer rebuild of the main workflow: 19 nodes instead of 63. Version 1 is kept, switched off, and its file stays in `workflow/` for reference.
+
+```
+Web Chat -> Gate (60-a-day limit, safety rules, chat memory) -> Accepted?
+  -> Load Knowledge Base -> Find Chat Tickets -> Build Brain Prompt -> AI Brain (Groq, one call)
+  -> Decide Action (fixed priority rule, real ServiceNow team, no repeat tickets) -> Action?
+       Open ticket:     Find Group -> Find Caller -> Create Incident -> Log Ticket -> Final Reply
+       Note or status:  Find Incident -> Is Note? -> Add Note -> Final Reply
+       Just reply:      Final Reply
+Final Reply fills in the real ticket number, team and priority, checks no number was made up, saves memory.
+```
+
+What changed and why:
+
+1. **Fix first, ticket second.** For a one-person problem the AI gives the help-article fix in its own friendly words, with each step on its own line, and asks if it worked. If it works, no ticket. If the employee says it did not work or they already tried it, a ticket opens with the full chat in the description. Outages, security issues and requests open a ticket straight away.
+2. **The AI decides, fixed rules check.** One AI call reads the chat, the 12 articles and this chat's tickets and returns JSON (reply, fix, ticket, note or status). Code then sets the priority from impact x urgency (security never below P2), picks the real ServiceNow group, and turns a second ticket for the same problem into a note.
+3. **No made-up facts.** The AI writes placeholders like [TICKET] and [TEAM]. The system fills in the values ServiceNow returned and blocks any INC number that is not real. If the AI answer is broken, the call is retried, and a safe fallback answers from the facts.
+4. **Follow-ups.** "How long will it take?" gets the real time target for that ticket's priority (said as a target, not a promise). "Any update?" reads the live ticket. New details are written onto the ticket as a work note.
+5. **Matches ServiceNow.** The team the chat names is the real assignment group. The Caller field is filled with a ServiceNow demo user (no real names). ServiceNow's own priority matched the workflow's on every v2 ticket.
+
+v2 test runs (real n8n runs and real ServiceNow incidents) are T19 to T27 on the demo page and in `tests/test_results.md`. File: `workflow/ai-servicedesk-v2-ai-brain.json`.
+
+## Status (22 Dec 2026)
 
 | Part | Status |
 |---|---|
+| Live workflow | Version 2, 19 nodes, one AI brain (version 1, 63 nodes, kept and switched off) |
 | Chat, AI sorting, checks, priority, routing, knowledge base, "Did this resolve your issue?" | Working |
-| ServiceNow incident creation, duplicate check, assignment group | Working on a ServiceNow developer instance. Real incidents INC0010001 to INC0010006 created in testing |
+| ServiceNow incident creation, duplicate check, assignment group | Working on a ServiceNow developer instance. Real incidents INC0010001 to INC0010017 opened while testing |
 | Ticket status lookup ("status of INC0010004") | Working, reads live data from ServiceNow |
 | Error alert workflow | Published, logs failures of the live workflow to a table |
 | AI model | Groq, `openai/gpt-oss-120b` |
 | Azure OpenAI | Azure-ready slot built and switched off. The student Azure account has 0 quota for chat models |
-| Tests | 14 of 14 passed with real ServiceNow (see `tests/test_results.md`) |
+| Tests | Version 1: 14 of 14 passed with real ServiceNow. Version 2: 9 runs (T19 to T27), all with the right action, priority and team (see `tests/test_results.md`) |
 | Demo web page | `docs/index.html`, live at servicedesk.autothynk.com. Chat calls the published workflow over HTTPS and falls back to recorded runs |
-| Public entry | Webhook `GET /webhook/servicedesk-chat`, origin check, 60 messages a day, input checks |
+| Public entry | Webhook `GET /webhook/servicedesk-chat-v2`, origin check, 60 messages a day, input checks |
 
-## What it does
+## What version 1 does (63 nodes, kept for reference)
 
 1. **Employee asks** in chat: "My VPN keeps disconnecting."
 2. **Route**: is this a new problem, a reply to "Did this resolve your issue?", or a ticket status question?
@@ -39,7 +64,7 @@ An AI-powered IT service desk built in n8n and connected to ServiceNow. Employee
 11. **Status lookup**: "What is the status of INC0010004?" reads state, priority and group live from ServiceNow. Our own ASD references are looked up in the ticket log.
 12. **Safety net**: if ServiceNow fails, the ticket stays in the ticket log and the reply says so. The workflow never invents a ticket number.
 
-## Architecture
+## Version 1 architecture
 
 ```
 Employee chat -> Config -> Normalize + guardrail -> Route Message
@@ -75,15 +100,17 @@ Security items are never lower than P2. P1 and P2 skip self-service.
 
 ## Routing
 
-| Team in the workflow | ServiceNow group (developer instance) |
+| Category or type | ServiceNow group |
 |---|---|
-| Network | Network |
-| Microsoft 365 | Software |
-| Desktop Support | Hardware |
-| Identity and Access | Help Desk |
-| Service Request Queue | Service Desk |
-| Security Review | IT Securities |
-| General Service Desk | Service Desk |
+| Network, VPN, Wi-Fi | Network |
+| Outlook, Teams, other apps | Software |
+| Laptop, printer, devices | Hardware |
+| Password, lockout, MFA | Help Desk |
+| Service requests (access, new software) | Service Desk |
+| Security or privilege requests | IT Securities |
+| Anything else | Service Desk |
+
+Version 2 uses these group names directly, so the team the chat names is the team on the ticket.
 
 Groups are looked up by name when the ticket is created, so no internal IDs are hard-coded.
 
@@ -95,7 +122,8 @@ The AI call is a plain HTTP request in the OpenAI chat-completions format, which
 
 | Path | What |
 |---|---|
-| `workflow/ai-servicedesk-employee-support.json` | Main workflow, credentials and IDs removed |
+| `workflow/ai-servicedesk-v2-ai-brain.json` | Version 2 main workflow (live), credentials and IDs removed |
+| `workflow/ai-servicedesk-employee-support.json` | Version 1 main workflow (kept), credentials and IDs removed |
 | `workflow/ai-servicedesk-error-alerts.json` | Error alert workflow |
 | `data/kb_articles.json` | The 12 knowledge base articles |
 | `tests/test_results.md`, `tests/test_results.json` | Real test runs with n8n run numbers and ServiceNow incident numbers |
