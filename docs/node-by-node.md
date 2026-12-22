@@ -1,6 +1,6 @@
 # Node by node
 
-Workflow: **AI ServiceDesk - Employee Support** (not published). 46 nodes including 5 sticky notes. Companion workflows: **AI ServiceDesk - Error Alerts** and **AI ServiceDesk - ServiceNow Setup Check**.
+Workflow: **AI ServiceDesk - Employee Support** (published). 53 nodes including 5 sticky notes. Companion workflows: **AI ServiceDesk - Error Alerts** and **AI ServiceDesk - ServiceNow Setup Check**.
 
 ## Entry
 
@@ -8,7 +8,7 @@ Workflow: **AI ServiceDesk - Employee Support** (not published). 46 nodes includ
 |---|---|---|
 | Employee Chat | Chat Trigger | Receives the employee's message and a session id. Replies with the output of the last node that runs. |
 | Config | Set | Switches: `llm_provider` (groq or azure), `llm_model`, `groq_endpoint`, `azure_endpoint`, `servicenow_enabled` (now true). |
-| Normalize Request | Code (JS) | Cleans the message, makes a correlation id (ASD-date-code), spots Yes / No / Need human replies, spots ticket numbers (INC... or ASD-...), and runs guardrail patterns for prompt injection and privilege requests. Sets `route`. |
+| Normalize Request | Code (JS) | Cleans the message, makes a correlation id (ASD-date-code), spots answers to a suggested fix, both exact (Yes, No, Need human) and in plain words ("still slow", "it works now", "talk to someone"), spots ticket numbers (INC... or ASD-...), and runs guardrail patterns for prompt injection and privilege requests. Sets `route`. |
 | Route Message | Switch | Feedback reply, Ticket status, or New request. |
 
 ## Ticket status path
@@ -48,8 +48,16 @@ Workflow: **AI ServiceDesk - Employee Support** (not published). 46 nodes includ
 | Node | Type | What it does |
 |---|---|---|
 | Load Last Conversation | Data Table (get) | Finds this session's row. |
-| Handle Feedback | Code (JS) | Yes: resolve. No or Need human: build an escalation record from the saved context. Nothing open: say so. |
-| Feedback Outcome | Switch | Resolved, Escalate, Nothing open. |
+| Handle Feedback | Code (JS) | Fixed: resolve. Not fixed or wants a person, in any words: build an escalation record from the saved context. Already escalated: point to the open request instead of repeating the fix. A plain-word message about a different problem: treat as a new issue. |
+| Feedback Outcome | Switch | Resolved, Escalate, Nothing open, New issue. |
+
+## Natural replies
+
+| Node | Type | What it does |
+|---|---|---|
+| Build Reply Prompt | Code (JS) | Takes the plain reply as a draft and asks the AI to rewrite it warmly, keeping every fact. |
+| Write Natural Reply (Groq) | HTTP Request | Calls Groq. If it fails, the flow carries on. |
+| Final Reply | Code (JS) | Checks every INC number, reference, article id and priority. Uses the plain draft if a ticket number is missing or anything was invented. |
 | Mark Resolved / Mark Escalated | Data Table (update) | Updates the conversation status. |
 | Reply: Resolved / Reply: Nothing Open | Code (JS) | Final chat replies. |
 

@@ -29,10 +29,11 @@ An AI-powered IT service desk built in n8n and connected to ServiceNow. Employee
 3. **Guardrail** (fixed rules) catches prompt injection and requests for admin rights or security bypasses.
 4. **AI triage** returns strict JSON: summary, category, ticket type (incident, service request, how-to, security), affected users, business impact, urgency, team, confidence.
 5. **Validation** in JavaScript forces every field into an allowed value. If the AI call fails, keyword rules sort the message instead.
-6. **Priority**: impact x urgency gives P1 to P5. ServiceNow calculates the same priority from the same two inputs, and in testing they matched every time.
+6. **Priority**: impact x urgency gives P1 to P5. ServiceNow calculates the same priority from the same two inputs. When a rule raises the priority (security is never below P2), the workflow also sends a matching impact and urgency pair, so ServiceNow always shows the same priority. This was added on 22 Dec 2026 after two live security tickets (INC0010007, INC0010008) showed priority 3 in ServiceNow instead of 2.
 7. **Knowledge base**: keyword search over 12 IT articles in an n8n Data Table.
 8. **Decision**: self-service fix, ask for details, or create a ticket (security items, P1 and P2, service requests, anything without a fix).
-9. **Feedback**: Yes closes it with no ticket. No or Need human escalates with the full context.
+9. **Feedback**: the employee answers in their own words. "It works now" closes it with no ticket. "Still slow, I tried all of that" or "get me a person" escalates with the full context. The same fix is never sent twice in one chat.
+10. **Natural replies**: the AI rewrites each reply in a friendly help-desk voice. Every ticket number and reference is checked against the original, and the plain reply is used if anything does not match.
 10. **ServiceNow**: duplicate check by correlation ID, assignment group looked up by name, incident created with impact, urgency, category and a full description. The reply shows the real INC number.
 11. **Status lookup**: "What is the status of INC0010004?" reads state, priority and group live from ServiceNow. Our own ASD references are looked up in the ticket log.
 12. **Safety net**: if ServiceNow fails, the ticket stays in the ticket log and the reply says so. The workflow never invents a ticket number.
@@ -41,7 +42,8 @@ An AI-powered IT service desk built in n8n and connected to ServiceNow. Employee
 
 ```
 Employee chat -> Config -> Normalize + guardrail -> Route Message
-  Feedback reply -> Load last conversation -> Handle feedback -> Resolved | Escalate | Nothing open
+  Feedback reply -> Load last conversation -> Handle feedback -> Resolved | Escalate | Nothing open | New issue
+  Every reply -> Build reply prompt -> Write natural reply (Groq) -> Final reply (fact check, fallback)
   Ticket status  -> ServiceNow number: Get incident by number | ASD reference: Find in ticket log -> Reply
   New request    -> Build AI prompt -> Groq (or Azure OpenAI) -> Validate -> Priority and routing
                  -> Knowledge base -> Keyword match -> Self-service | Ask for details | Ticket
