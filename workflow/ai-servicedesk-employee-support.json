@@ -1843,7 +1843,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\n// Final Reply: uses the AI-written reply only if it kept every fact; otherwise sends the draft.\nconst base = $('Build Reply Prompt').first().json;\nconst raw = $input.first() ? $input.first().json : {};\nconst draft = String(base.template_reply || '');\nlet text = '';\ntry { text = String((raw.choices && raw.choices[0] && raw.choices[0].message && raw.choices[0].message.content) || '').trim(); } catch (e) {}\ntext = text.replace(/\\*\\*/g, '').replace(/^#+\\s*/gm, '').trim();\nconst ids = s => (String(s).match(/\\b(INC\\d{7,}|ASD-\\d{8}-[A-Z0-9]{6}|KB\\d{4}|P[1-5])\\b/g) || []);\nconst need = [...new Set(ids(draft))];\n// Ids already known in this chat (open ticket, reference) may also be mentioned.\nlet known = '';\ntry { known = String($('Decide Intent').first().json.conversation_context || ''); } catch (e) {}\nconst allowed = new Set([...need, ...ids(known)]);\nconst got = new Set(ids(text));\nconst missing = need.filter(x => !got.has(x));\nconst extra = [...got].filter(x => !allowed.has(x));\nlet source = 'ai', why = '';\n// Small facts the AI left out (priority, reference, article) are added back on a last line.\nconst softMissing = missing.filter(x => !x.startsWith('INC'));\nif (raw.error) why = 'ai_error';\nelse if (!text) why = 'empty';\nelse if (missing.some(x => x.startsWith('INC'))) why = 'missing ' + missing.join(',');\nelse if (extra.length) why = 'invented ' + extra.join(',');\nelse if (text.length > 1600) why = 'too_long';\nif (why) { text = draft; source = 'template'; }\nelse if (softMissing.length) {\n const label = x => x.startsWith('ASD-') ? 'Reference ' + x : x.startsWith('KB') ? 'Article ' + x : 'Priority ' + x;\n text = text + '\\n' + softMissing.map(label).join(' \u00b7 ');\n}\ntext = text.replace(/[ \\t]+$/gm, '');\nconst { reply_body, template_reply, groq_endpoint, ...rest } = base;\nreturn [{ json: { ...rest, output: text, reply_source: source, reply_fallback_reason: why } }];\n"
+        "jsCode": "\n// Final Reply: uses the AI-written reply only if it kept every fact; otherwise sends the draft.\nconst base = $('Build Reply Prompt').first().json;\nconst raw = $input.first() ? $input.first().json : {};\nconst draft = String(base.template_reply || '');\nlet text = '';\ntry { text = String((raw.choices && raw.choices[0] && raw.choices[0].message && raw.choices[0].message.content) || '').trim(); } catch (e) {}\ntext = text.replace(/\\*\\*/g, '').replace(/^#+\\s*/gm, '').trim();\nconst ids = s => (String(s).match(/\\b(INC\\d{7,}|ASD-\\d{8}-[A-Z0-9]{6}|KB\\d{4}|P[1-5])\\b/g) || []);\nconst need = [...new Set(ids(draft))];\n// Ids already known in this chat (open ticket, reference) may also be mentioned.\nlet known = '';\ntry { known = String($('Decide Intent').first().json.conversation_context || ''); } catch (e) {}\nconst allowed = new Set([...need, ...ids(known)]);\nconst got = new Set(ids(text));\nconst missing = need.filter(x => !got.has(x));\nconst extra = [...got].filter(x => !allowed.has(x));\nlet source = 'ai', why = '';\n// Small facts the AI left out (priority, reference, article) are added back on a last line.\nconst softMissing = missing.filter(x => !x.startsWith('INC'));\nif (raw.error) why = 'ai_error';\nelse if (!text) why = 'empty';\nelse if (missing.some(x => x.startsWith('INC'))) why = 'missing ' + missing.join(',');\nelse if (extra.length) why = 'invented ' + extra.join(',');\nelse if (text.length > 1600) why = 'too_long';\nif (why) { text = draft; source = 'template'; }\nelse if (softMissing.length) {\n const label = x => x.startsWith('ASD-') ? 'Reference ' + x : x.startsWith('KB') ? 'Article ' + x : 'Priority ' + x;\n text = text + '\\n' + softMissing.map(label).join(' · ');\n}\ntext = text.replace(/[ \\t]+$/gm, '');\nconst { reply_body, template_reply, groq_endpoint, ...rest } = base;\nreturn [{ json: { ...rest, output: text, reply_source: source, reply_fallback_reason: why } }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1995,7 +1995,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Decide Intent: turns the AI's reading of the message into a route. Falls back to the keyword rules if the AI fails.\nconst req = $('Normalize Request').first().json;\nconst b = $('Build Intent Prompt').first().json;\nlet intent = '', reason = '';\nif (b.need_intent) {\n try {\n  const raw = $input.first().json;\n  let c = String(raw.choices[0].message.content || '').replace(/^```(json)?/i, '').replace(/```$/, '').trim();\n  const p = JSON.parse(c); intent = String(p.intent || '').toLowerCase(); reason = String(p.reason || '').slice(0, 200);\n } catch (e) { intent = ''; }\n}\nconst conv = b.ctx_conv || {}, ticket = b.ctx_ticket || null;\nconst out = { ...req, intent: intent || 'rules', intent_reason: reason, conversation_context: b.ctx_text || '',\n ctx_conv: conv, ctx_ticket: ticket, sla: b.sla, followup_kind: '' };\nconst awaiting = conv.status === 'awaiting_feedback' || conv.status === 'resolved';\nconst toFeedback = (f) => { out.route = 'feedback'; out.feedback = f; out.is_feedback = true; out.feedback_loose = false; };\nconst toFollowup = (k) => { out.route = 'followup'; out.followup_kind = k; };\nswitch (intent) {\n case 'fixed': if (awaiting) toFeedback('yes'); else toFollowup('thanks'); break;\n case 'not_fixed': if (awaiting) toFeedback('no'); else if (ticket || conv.status === 'escalated') toFollowup('still_broken'); else { out.route = 'new'; out.feedback = null; } break;\n case 'wants_human': if (awaiting) toFeedback('human'); else if (ticket || conv.status === 'escalated') toFollowup('human'); else { out.route = 'new'; out.feedback = null; } break;\n case 'eta': toFollowup('eta'); break;\n case 'status':\n  if (ticket && /^INC\\d+$/.test(String(ticket.servicenow_number || ''))) { out.route = 'status'; out.status_ref = ticket.servicenow_number; out.status_ref_type = 'servicenow'; }\n  else if (ticket) { out.route = 'status'; out.status_ref = ticket.correlation_id; out.status_ref_type = 'local'; }\n  else toFollowup('eta');\n  break;\n case 'add_detail': toFollowup('detail'); break;\n case 'thanks': toFollowup('thanks'); break;\n case 'unclear': toFollowup('unclear'); break;\n case 'new_issue': out.route = 'new'; out.feedback = null; out.is_feedback = false; break;\n default: break; // keep the keyword rules' route\n}\nreturn [{ json: out }];\n"
+        "jsCode": "// Decide Intent: turns the AI's reading of the message into a route. Falls back to the keyword rules if the AI fails.\nconst req = $('Normalize Request').first().json;\nconst b = $('Build Intent Prompt').first().json;\nlet intent = '', reason = '';\nif (b.need_intent) {\n try {\n  const raw = $input.first().json;\n  let c = String(raw.choices[0].message.content || '').replace(/^```(json)?/i, '').replace(/```$/, '').trim();\n  const p = JSON.parse(c); intent = String(p.intent || '').toLowerCase(); reason = String(p.reason || '').slice(0, 200);\n } catch (e) { intent = ''; }\n}\nconst conv = b.ctx_conv || {}, ticket = b.ctx_ticket || null;\nconst out = { ...req, intent: intent || 'rules', intent_reason: reason, conversation_context: b.ctx_text || '',\n ctx_conv: conv, ctx_ticket: ticket, sla: b.sla, followup_kind: '' };\nconst awaiting = conv.status === 'awaiting_feedback' || conv.status === 'resolved';\nconst toFeedback = (f) => { out.route = 'feedback'; out.feedback = f; out.is_feedback = true; out.feedback_loose = false; };\nconst toFollowup = (k) => { out.route = 'followup'; out.followup_kind = k; };\nswitch (intent) {\n case 'fixed': if (awaiting) toFeedback('yes'); else toFollowup('thanks'); break;\n case 'not_fixed': if (awaiting) toFeedback('no'); else if (ticket || conv.status === 'escalated') toFollowup('still_broken'); else { out.route = 'new'; out.feedback = null; } break;\n case 'wants_human': if (awaiting) toFeedback('human'); else if (ticket || conv.status === 'escalated') toFollowup('human'); else { out.route = 'new'; out.feedback = null; } break;\n case 'eta': toFollowup('eta'); break;\n case 'status':\n  if (ticket && /^INC\\d+$/.test(String(ticket.servicenow_number || ''))) { out.route = 'status'; out.status_ref = ticket.servicenow_number; out.status_ref_type = 'servicenow'; }\n  else if (ticket) { out.route = 'status'; out.status_ref = ticket.correlation_id; out.status_ref_type = 'local'; }\n  else toFollowup('eta');\n  break;\n case 'add_detail': toFollowup('detail'); break;\n case 'thanks': toFollowup('thanks'); break;\n case 'unclear': toFollowup('unclear'); break;\n case 'new_issue': out.route = 'new'; out.feedback = null; out.is_feedback = false; break;\n default: break; // keep the keyword rules' route\n}\n// Write a note on the open ServiceNow ticket when the employee adds detail, says it is still broken, or asks for a person.\nconst incNo = ticket && /^INC\\d+$/.test(String(ticket.servicenow_number || '')) ? ticket.servicenow_number : '';\nout.needs_note = out.route === 'followup' && !!incNo && ['detail', 'still_broken', 'human'].includes(out.followup_kind);\nout.note_number = incNo;\nout.work_note = out.followup_kind === 'detail' ? 'Employee added in chat: ' + req.message\n : out.followup_kind === 'still_broken' ? 'Employee reports it is still happening: ' + req.message\n : 'Employee asked for a person to contact them: ' + req.message;\nreturn [{ json: out }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -2008,16 +2008,107 @@
     },
     {
       "parameters": {
-        "jsCode": "// Follow-up Reply: answers questions about the issue already in this chat, using only stored facts.\nconst j = $json;\nconst conv = j.ctx_conv || {}, t = j.ctx_ticket || null;\nconst SLA = j.sla || {};\nconst inc = t && /^INC\\d+$/.test(String(t.servicenow_number || '')) ? t.servicenow_number : '';\nconst pr = (t && t.priority) || conv.priority || '';\nconst team = (t && t.assignment_team) || conv.suggested_team || 'support';\nconst ref = (t && t.correlation_id) || conv.correlation_id || '';\nconst tk = inc ? 'ticket ' + inc : (ref ? 'request ' + ref : '');\nlet out;\nswitch (j.followup_kind) {\n case 'eta':\n  if (tk) out = 'Your ' + tk + ' is priority ' + pr + ' with the ' + team + ' team. For ' + pr + ' the target is ' + (SLA[pr] || 'set by the team') + ' (demo service levels). You can ask me for its status any time.';\n  else if (conv.status === 'awaiting_feedback') out = 'There is no ticket yet, because we are trying the fix from article ' + conv.last_article_id + ' first. If it does not work, just tell me and I will open a ' + pr + ' ticket. For ' + pr + ' the target is ' + (SLA[pr] || 'set by the team') + ' (demo service levels).';\n  else out = 'I do not see an open ticket in this chat yet. Tell me what is not working and I will check how fast it can be handled.';\n  break;\n case 'still_broken':\n  out = 'Sorry it is still not working. Your ' + (tk || 'issue') + ' is already open with the ' + team + ' team at priority ' + pr + ', so there is no need to raise it again. For ' + pr + ' the target is ' + (SLA[pr] || 'set by the team') + ' (demo service levels).';\n  break;\n case 'human':\n  out = 'Your ' + (tk || 'issue') + ' is already with the ' + team + ' team, and a person from that team will pick it up. For ' + pr + ' the target is ' + (SLA[pr] || 'set by the team') + ' (demo service levels).';\n  break;\n case 'detail':\n  out = 'Thanks, that detail helps. I cannot add notes to ' + (tk || 'the ticket') + ' from this chat yet, so please share it when the ' + team + ' team contacts you.';\n  break;\n case 'thanks':\n  out = tk ? 'You are welcome. Your ' + tk + ' is with the ' + team + ' team. Is there anything else I can help with?' : 'You are welcome. Is there anything else I can help with?';\n  break;\n default:\n  out = tk ? 'I want to make sure I help with the right thing. Is this about your ' + tk + ' (' + String((t && t.short_description) || conv.issue_summary || '').replace(/^\\[P\\d\\]\\s*/, '').slice(0, 80) + '), or a new problem? You can ask how long it will take, check its status, or describe a new issue.'\n   : 'Could you tell me what is not working, for example which app or device, and what you see on screen?';\n}\nreturn [{ json: { output: out, next_action: 'followup', followup_kind: j.followup_kind, correlation_id: ref, servicenow_number: inc, priority: pr } }];\n"
+        "jsCode": "// Follow-up Reply: answers questions about the issue already in this chat, using only stored facts.\nconst j = $('Decide Intent').first().json;\nconst conv = j.ctx_conv || {}, t = j.ctx_ticket || null;\nconst SLA = j.sla || {};\nconst inc = t && /^INC\\d+$/.test(String(t.servicenow_number || '')) ? t.servicenow_number : '';\nconst pr = (t && t.priority) || conv.priority || '';\nconst team = (t && t.assignment_team) || conv.suggested_team || 'support';\nconst ref = (t && t.correlation_id) || conv.correlation_id || '';\nconst tk = inc ? 'ticket ' + inc : (ref ? 'request ' + ref : '');\n// Was a work note written to the ServiceNow ticket in this run?\nlet noted = false;\ntry { const w = $('Add Work Note').first().json; noted = !!(w && !w.error && (w.sys_id || w.number)); } catch (e) {}\nconst sla = 'For ' + pr + ' the target is ' + (SLA[pr] || 'set by the team') + ' (demo service levels).';\nlet out;\nswitch (j.followup_kind) {\n case 'eta':\n  if (tk) out = 'Your ' + tk + ' is priority ' + pr + ' with the ' + team + ' team. ' + sla + ' You can ask me for its status any time.';\n  else if (conv.status === 'awaiting_feedback') out = 'There is no ticket yet, because we are trying the fix from article ' + conv.last_article_id + ' first. If it does not work, just tell me and I will open a ' + pr + ' ticket. ' + sla;\n  else out = 'I do not see an open ticket in this chat yet. Tell me what is not working and I will check how fast it can be handled.';\n  break;\n case 'still_broken':\n  out = 'Sorry it is still not working. Your ' + (tk || 'issue') + ' is already open with the ' + team + ' team at priority ' + pr + ', so there is no need to raise it again.' + (noted ? ' I have added a note to ' + inc + ' that it is still happening.' : '') + ' ' + sla;\n  break;\n case 'human':\n  out = 'Your ' + (tk || 'issue') + ' is already with the ' + team + ' team, and a person from that team will pick it up.' + (noted ? ' I have added a note to ' + inc + ' that you would like someone to contact you.' : '') + ' ' + sla;\n  break;\n case 'detail':\n  out = noted ? 'Thanks, that helps. I have added it to ' + tk + ' as a note, so the ' + team + ' team will see it.'\n   : 'Thanks, that detail helps. I could not add it to ' + (tk || 'the ticket') + ' just now, so please share it when the ' + team + ' team contacts you.';\n  break;\n case 'thanks':\n  out = tk ? 'You are welcome. Your ' + tk + ' is with the ' + team + ' team. Is there anything else I can help with?' : 'You are welcome. Is there anything else I can help with?';\n  break;\n default:\n  out = tk ? 'I want to make sure I help with the right thing. Is this about your ' + tk + ' (' + String((t && t.short_description) || conv.issue_summary || '').replace(/^\\[P\\d\\]\\s*/, '').slice(0, 80) + '), or a new problem? You can ask how long it will take, check its status, or describe a new issue.'\n   : 'Could you tell me what is not working, for example which app or device, and what you see on screen?';\n}\nreturn [{ json: { output: out, next_action: 'followup', followup_kind: j.followup_kind, work_note_added: noted, correlation_id: ref, servicenow_number: inc, priority: pr } }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1360,
+        2240,
         -700
       ],
       "id": "01989ab0-b8a3-4c33-b683-eadf559fc4e5",
       "name": "Follow-up Reply"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aa6993b7-9999-4b6b-bdfd-7b858856511f",
+              "leftValue": "={{ $json.needs_note }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        -700
+      ],
+      "id": "0be6ef47-4575-43f4-a546-0fcaa99d1d1f",
+      "name": "Note Needed?"
+    },
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "resource": "incident",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "sysparm_query": "=number={{ $json.note_number }}",
+          "sysparm_display_value": "false",
+          "sysparm_exclude_reference_link": true
+        }
+      },
+      "type": "n8n-nodes-base.serviceNow",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        -780
+      ],
+      "id": "a0c8c000-0bd9-403a-9e25-6381ec682380",
+      "name": "Find Incident for Note",
+      "credentials": {
+        "serviceNowBasicApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "ServiceNow PDI (your instance)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "resource": "incident",
+        "operation": "update",
+        "id": "={{ $json.sys_id }}",
+        "updateFields": {
+          "work_notes": "={{ $('Decide Intent').first().json.work_note }}"
+        }
+      },
+      "type": "n8n-nodes-base.serviceNow",
+      "typeVersion": 1,
+      "position": [
+        2020,
+        -780
+      ],
+      "id": "ed5427a7-4c83-4420-962b-63270b206b33",
+      "name": "Add Work Note",
+      "credentials": {
+        "serviceNowBasicApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "ServiceNow PDI (your instance)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
     }
   ],
   "connections": {
@@ -2421,7 +2512,7 @@
         ],
         [
           {
-            "node": "Follow-up Reply",
+            "node": "Note Needed?",
             "type": "main",
             "index": 0
           }
@@ -2696,6 +2787,46 @@
         [
           {
             "node": "Build Reply Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note Needed?": {
+      "main": [
+        [
+          {
+            "node": "Find Incident for Note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Follow-up Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Incident for Note": {
+      "main": [
+        [
+          {
+            "node": "Add Work Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Work Note": {
+      "main": [
+        [
+          {
+            "node": "Follow-up Reply",
             "type": "main",
             "index": 0
           }

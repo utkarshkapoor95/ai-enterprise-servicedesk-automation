@@ -1,6 +1,6 @@
 # Node by node
 
-Workflow: **AI ServiceDesk - Employee Support** (published). 60 nodes including 5 sticky notes. Companion workflows: **AI ServiceDesk - Error Alerts** and **AI ServiceDesk - ServiceNow Setup Check**.
+Workflow: **AI ServiceDesk - Employee Support** (published). 63 nodes including 5 sticky notes. Companion workflows: **AI ServiceDesk - Error Alerts** and **AI ServiceDesk - ServiceNow Setup Check**.
 
 ## Entry
 
@@ -61,6 +61,8 @@ Workflow: **AI ServiceDesk - Employee Support** (published). 60 nodes including 
 | Needs Intent? | If | Calls the AI only when the chat already has an open fix or ticket. |
 | Classify Intent (Groq) | HTTP Request | AI decides: fixed, not fixed, wants a person, how long, status, more detail, small talk, new issue, unclear. |
 | Decide Intent | Code (JS) | Turns that into a route. Falls back to keyword rules if the AI fails. |
+| Note Needed? | If | True when the employee adds detail, says it is still broken, or asks for a person, and the chat has a ServiceNow ticket. |
+| Find Incident for Note / Add Work Note | ServiceNow | Finds the ticket and writes the employee's words onto it as a work note. |
 | Follow-up Reply | Code (JS) | Answers time, small talk, extra detail and unclear messages from stored facts and the demo service levels. Status questions go to the live ServiceNow lookup. |
 
 ## Natural replies
