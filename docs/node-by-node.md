@@ -1,6 +1,6 @@
 # Node by node
 
-Workflow: **AI ServiceDesk - Employee Support** (published). 53 nodes including 5 sticky notes. Companion workflows: **AI ServiceDesk - Error Alerts** and **AI ServiceDesk - ServiceNow Setup Check**.
+Workflow: **AI ServiceDesk - Employee Support** (published). 60 nodes including 5 sticky notes. Companion workflows: **AI ServiceDesk - Error Alerts** and **AI ServiceDesk - ServiceNow Setup Check**.
 
 ## Entry
 
@@ -50,6 +50,18 @@ Workflow: **AI ServiceDesk - Employee Support** (published). 53 nodes including 
 | Load Last Conversation | Data Table (get) | Finds this session's row. |
 | Handle Feedback | Code (JS) | Fixed: resolve. Not fixed or wants a person, in any words: build an escalation record from the saved context. Already escalated: point to the open request instead of repeating the fix. A plain-word message about a different problem: treat as a new issue. |
 | Feedback Outcome | Switch | Resolved, Escalate, Nothing open, New issue. |
+
+## Chat memory and follow-ups
+
+| Node | Type | What it does |
+|---|---|---|
+| Load Session | Data Table (get) | Reads this chat's saved state (open fix, escalation). |
+| Find Session Tickets | Data Table (get) | Finds tickets already opened in this chat. |
+| Build Intent Prompt | Code (JS) | Writes a short summary of the chat for the AI. Skipped on a chat's first message. |
+| Needs Intent? | If | Calls the AI only when the chat already has an open fix or ticket. |
+| Classify Intent (Groq) | HTTP Request | AI decides: fixed, not fixed, wants a person, how long, status, more detail, small talk, new issue, unclear. |
+| Decide Intent | Code (JS) | Turns that into a route. Falls back to keyword rules if the AI fails. |
+| Follow-up Reply | Code (JS) | Answers time, small talk, extra detail and unclear messages from stored facts and the demo service levels. Status questions go to the live ServiceNow lookup. |
 
 ## Natural replies
 
