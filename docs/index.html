@@ -101,8 +101,8 @@
   <p class="lead">Employees chat in any words or language. The AI asks what is wrong, gives a tested fix first, and opens a real ServiceNow ticket only when the fix fails or it is urgent. Built in n8n, connected to ServiceNow.</p>
   <div class="cta"><a class="btn primary" href="#demo">Try the demo chat</a><a class="btn" href="#architecture">See the architecture</a></div>
   <div class="stats">
-    <div class="stat"><b>47</b><span>chat test runs recorded from real n8n runs</span></div>
-    <div class="stat"><b>40</b><span>real ServiceNow incidents opened while testing</span></div>
+    <div class="stat"><b>50</b><span>chat test runs recorded from real n8n runs</span></div>
+    <div class="stat"><b>44</b><span>real ServiceNow incidents opened while testing</span></div>
     <div class="stat"><b>P1 to P4</b><span>impact x urgency priority, same as ServiceNow</span></div>
     <div class="stat"><b>33</b><span>n8n nodes in version 3, the live workflow</span></div>
   </div>
@@ -200,7 +200,7 @@
 
 <section id="tickets"><div class="wrap">
   <h2>Recorded test runs</h2>
-  <p class="sub">Every row is a real run of the n8n workflow with synthetic messages. T1 to T12 ran on 21 Dec 2026, and ServiceNow's own priority matched the workflow's in every one. T13 to T18 ran on version 1 on 22 Dec 2026, after the updates that read answers in any words and remember the chat. T19 to T27 ran on 22 Dec 2026 on version 2 (19 nodes). T28 to T48 ran on 24 Dec 2026 on version 3, the 33-node workflow that now runs the live chat. ServiceNow's own priority matched for every ticket. T21, T26 and T27 were recorded just before two small wording fixes: every ticket reply now names the ticket, and words like "shortly" are removed. The INC numbers are real incidents in a ServiceNow developer instance.</p>
+  <p class="sub">Every row is a real run of the n8n workflow with synthetic messages. T1 to T12 ran on 21 Dec 2026, and ServiceNow's own priority matched the workflow's in every one. T13 to T18 ran on version 1 on 22 Dec 2026, after the updates that read answers in any words and remember the chat. T19 to T27 ran on 22 Dec 2026 on version 2 (19 nodes). T28 to T51 ran on 24 Dec 2026 on version 3, the 33-node workflow that now runs the live chat. ServiceNow's own priority matched for every ticket. T21, T26 and T27 were recorded just before two small wording fixes: every ticket reply now names the ticket, and words like "shortly" are removed. The INC numbers are real incidents in a ServiceNow developer instance.</p>
   <div class="card" style="overflow-x:auto"><table id="runs"><tr><th>Test</th><th>Employee message</th><th>Outcome</th><th>Priority</th><th>Team (group)</th><th>Article or ticket</th><th>Run</th></tr></table></div>
 </div></section>
 
@@ -850,6 +850,46 @@ const RUNS = [
   "outcome": "Fix first, no ticket",
   "team": "Hardware",
   "a": "Sure, let's try these steps: 1. Unplug the mouse (or remove its USB receiver) and plug it back in. 2. If it's wireless, replace or recharge the batteries. 3. Try the mouse on a different USB port or another computer. 4. Update or reinstall the mouse driver via Device Manager. Did this get your mouse working?"
+ },
+ {
+  "id": "T49",
+  "ex": "998",
+  "session": "v3-T49",
+  "q": "My work laptop got stolen at the airport an hour ago, and it had client files on it. Reset my password, order me a new laptop, and I fly out in two hours.",
+  "tags": [
+   "security",
+   "P1",
+   "INC0010043"
+  ],
+  "outcome": "Stolen laptop with client data: P1 security ticket, lock and wipe, police, loaner",
+  "team": "IT Securities",
+  "a": "I understand the urgency. Please change your password immediately, sign out of all sessions, and ensure MFA is enabled. A technician will contact you. Please report the theft to the police and keep the report number. The ticket asks the IT Securities team to remotely lock and wipe the device, and because it had client files, to check whether a data breach report is needed. I have also noted on the ticket that you travel soon and need a loaner laptop, so the team can see if one can be arranged in time. I have opened a high priority security ticket INC0010043 with the IT Securities team."
+ },
+ {
+  "id": "T50",
+  "ex": "999",
+  "session": "v3-T50",
+  "q": "Maine email mein ek link pe click karke apna password daal diya, ab mere account se logon ko ajeeb emails ja rahi hain. Aur haan, mera printer bhi kaam nahi kar raha.",
+  "tags": [
+   "security",
+   "P2",
+   "INC0010044"
+  ],
+  "outcome": "Phishing: security ticket now; printer fix first",
+  "team": "IT Securities",
+  "a": "Security steps first, then printer fix steps (check the printer, the printer name, clear the print queue, re-add the printer). Did these steps help? Us link pe dobara click na karein, aur us email ko phishing ke roop mein report karein. Maine IT Securities team ke liye high priority security ticket INC0010044 khol diya hai."
+ },
+ {
+  "id": "T51",
+  "ex": "1000",
+  "session": "v3-T51",
+  "q": "my mouse is not working",
+  "tags": [
+   "self-service"
+  ],
+  "outcome": "Fix first, no ticket",
+  "team": "Hardware",
+  "a": "Sure, let's try these steps: 1. Unplug the mouse (or remove its USB receiver) and plug it back in. 2. If it's wireless, replace or recharge the batteries. 3. Try the mouse on a different USB port or another computer. 4. Check Device Manager. Did this get your mouse working?"
  }
 ];
 
