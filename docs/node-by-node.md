@@ -1,8 +1,47 @@
 # Node by node
 
-## Version 2 (live): AI ServiceDesk v2 - AI Brain
+## Version 3 (live): AI ServiceDesk v3 - Fix First
 
-19 nodes including 1 sticky note. Published, and the demo page talks to it at `/webhook/servicedesk-chat-v2`.
+33 nodes: 30 steps and 3 sticky notes. Published, and the demo page talks to it at `/webhook/servicedesk-chat-v3`.
+
+| Node | Type | What it does |
+|---|---|---|
+| Web Chat | Webhook | Takes `message` and `session` from the demo page. Answers only the page's address and never caches. |
+| Check Message | Code (JS) | Checks the message (not empty, under 500 characters), counts 100 messages a day (India date), and loads the last 12 messages of this chat. |
+| Safety Check | Code (JS) | Fixed rules the AI cannot change: blocks tricky requests (ignore your instructions, admin rights, someone else's password, turning off security). Spots urgency (call or meeting soon, deadline today, month-end, ASAP, also in Hinglish) and security incidents (phishing, password typed into a link, hacked account, odd mail sent from the account, suspicious sign-in, lost or stolen device). |
+| Accepted? | If | Accepted messages go on; others get Reply: Limit. |
+| Reply: Limit | Code (JS) | Friendly answer for an empty, too long or over-limit message. |
+| Load Knowledge Base | Data Table (get) | Reads the 12 help articles from `sd_kb_articles`. |
+| Find Chat Tickets | Data Table (get) | Tickets this chat already opened, from `sd_ticket_log`. |
+| Build Brain Prompt | Code (JS) | A short natural prompt with three hard rules (fix first; urgent or security means a ticket now; real facts only), the 4 best-matching help articles, this chat's tickets with their time targets, and the chat so far. Adds a note when the message is urgent or a security incident. |
+| AI Brain (Groq) | HTTP Request | `openai/gpt-oss-120b` returns JSON: action (reply, create_ticket, add_note, check_status), the reply, the article used and the ticket fields. Retries once. |
+| Read AI Answer | Code (JS) | Reads the JSON even if the AI adds extra text. |
+| AI Answer OK? | If | A reply or a valid action goes on; otherwise the backup model answers. |
+| Switch to Backup Model | Code (JS) | Same request for the backup model, which has its own free daily limit. |
+| AI Backup (Groq) | HTTP Request | `openai/gpt-oss-20b`. |
+| Read Backup Answer | Code (JS) | Reads the backup answer. If both fail, a friendly "please send that again" line, never the same one twice. |
+| Safety Override | Code (JS) | Rules that win over the AI: tricky requests become a security ticket; urgent problems always get a ticket; security incidents get a security ticket with lines that fit the case; asking for a person opens the ticket with no more steps; an access request to someone else's files says approval is needed; one person's problem is medium impact unless urgent or security; a whole team blocked and urgent, or a stolen device with client data, is critical impact (P1). Removes any sentence that claims a ticket, a password reset or a hardware order that did not happen. |
+| Set Priority | Code (JS) | Impact x urgency gives P1 to P4, the same table as this ServiceNow instance. Security is never below P2, and a matching pair is sent to ServiceNow so both show the same priority. |
+| Pick Team | Code (JS) | The real ServiceNow assignment group for the category. |
+| Apply Rules | Code (JS) | One ticket per problem (a second ticket for the same problem becomes a note), notes only with real content, real time targets for "how long", ticket numbers must be real. |
+| Action? | Switch | Open ticket, add note, check status, or just reply. |
+| Build Ticket | Code (JS) | ServiceNow fields, with the whole chat and the safety notes (for example remote lock and wipe needed, loaner laptop) in the description. |
+| Find Group | ServiceNow (get many) | Looks up the assignment group by name. |
+| Find Caller | ServiceNow (get many) | Looks up the demo caller (a ServiceNow sample user). |
+| Create Incident | ServiceNow (create) | Creates the incident. ServiceNow issues the number. |
+| Log Ticket | Data Table (insert) | Saves the ticket with this chat's session id for follow-ups. |
+| Find Ticket for Note | ServiceNow (get many) | Reads the open ticket. |
+| Add Note | ServiceNow (update) | Writes the new detail as a work note. |
+| Get Ticket Status | ServiceNow (get many) | Reads state, priority and group live. The status reply is built only from these values. |
+| Write Reply | Code (JS) | Fills in [TICKET], [TEAM], [PRIORITY] and [STATUS] with real values, adds the ticket line if missing, removes time promises like "shortly". |
+| Fact Check | Code (JS) | Blocks any ticket number that ServiceNow did not return. |
+| Save Memory | Code (JS) | Saves the turn in chat memory (last 12 messages, 2 days) and sends the answer to the page. |
+
+---
+
+## Version 2 (kept, switched off): AI ServiceDesk v2 - AI Brain
+
+19 nodes including 1 sticky note. Switched off on 24 Dec 2026 and kept.
 
 | Node | Type | What it does |
 |---|---|---|
