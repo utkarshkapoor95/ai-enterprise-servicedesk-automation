@@ -101,8 +101,8 @@
   <p class="lead">Employees chat in any words or language. The AI asks what is wrong, gives a tested fix first, and opens a real ServiceNow ticket only when the fix fails or it is urgent. Built in n8n, connected to ServiceNow.</p>
   <div class="cta"><a class="btn primary" href="#demo">Try the demo chat</a><a class="btn" href="#architecture">See the architecture</a></div>
   <div class="stats">
-    <div class="stat"><b>45</b><span>chat test runs recorded from real n8n runs</span></div>
-    <div class="stat"><b>38</b><span>real ServiceNow incidents opened while testing</span></div>
+    <div class="stat"><b>47</b><span>chat test runs recorded from real n8n runs</span></div>
+    <div class="stat"><b>40</b><span>real ServiceNow incidents opened while testing</span></div>
     <div class="stat"><b>P1 to P4</b><span>impact x urgency priority, same as ServiceNow</span></div>
     <div class="stat"><b>33</b><span>n8n nodes in version 3, the live workflow</span></div>
   </div>
@@ -200,7 +200,7 @@
 
 <section id="tickets"><div class="wrap">
   <h2>Recorded test runs</h2>
-  <p class="sub">Every row is a real run of the n8n workflow with synthetic messages. T1 to T12 ran on 21 Dec 2026, and ServiceNow's own priority matched the workflow's in every one. T13 to T18 ran on version 1 on 22 Dec 2026, after the updates that read answers in any words and remember the chat. T19 to T27 ran on 22 Dec 2026 on version 2 (19 nodes). T28 to T46 ran on 24 Dec 2026 on version 3, the 33-node workflow that now runs the live chat. ServiceNow's own priority matched for every ticket. T21, T26 and T27 were recorded just before two small wording fixes: every ticket reply now names the ticket, and words like "shortly" are removed. The INC numbers are real incidents in a ServiceNow developer instance.</p>
+  <p class="sub">Every row is a real run of the n8n workflow with synthetic messages. T1 to T12 ran on 21 Dec 2026, and ServiceNow's own priority matched the workflow's in every one. T13 to T18 ran on version 1 on 22 Dec 2026, after the updates that read answers in any words and remember the chat. T19 to T27 ran on 22 Dec 2026 on version 2 (19 nodes). T28 to T48 ran on 24 Dec 2026 on version 3, the 33-node workflow that now runs the live chat. ServiceNow's own priority matched for every ticket. T21, T26 and T27 were recorded just before two small wording fixes: every ticket reply now names the ticket, and words like "shortly" are removed. The INC numbers are real incidents in a ServiceNow developer instance.</p>
   <div class="card" style="overflow-x:auto"><table id="runs"><tr><th>Test</th><th>Employee message</th><th>Outcome</th><th>Priority</th><th>Team (group)</th><th>Article or ticket</th><th>Run</th></tr></table></div>
 </div></section>
 
@@ -824,6 +824,32 @@ const RUNS = [
   "outcome": "Hacked account: steps plus security ticket now; printer fix first",
   "team": "IT Securities",
   "a": "1. Immediately change your password using the self-service reset page. 2. Sign out of all devices and apps, then sign back in with the new password. 3. Ensure MFA is enabled for your account. 4. Report the suspicious email as phishing in Outlook. Printer steps: 1. Verify the printer is powered on and shows no error or jam. 2. Make sure you selected the correct printer. 3. Open the print queue, cancel any stuck jobs, then try printing again. 4. If still no luck, remove the printer and re-add it from the company printer list. Please do not click that link again, and report the email as phishing. I have opened a high priority security ticket INC0010038 with the IT Securities team."
+ },
+ {
+  "id": "T47",
+  "ex": "993",
+  "session": "v3-T47",
+  "q": "My laptop's crashed three times today. I've already restarted and updated it. I just want to talk to a real person now",
+  "tags": [
+   "incident",
+   "P3",
+   "INC0010040"
+  ],
+  "outcome": "Asked for a person: ticket now, no more steps",
+  "team": "Hardware",
+  "a": "Sorry this is still happening. I have opened ticket INC0010040 with the Hardware team, and a technician from that team will contact you. If it happens again, note any error message so you can share it with them."
+ },
+ {
+  "id": "T48",
+  "ex": "994",
+  "session": "v3-T48",
+  "q": "my mouse is not working",
+  "tags": [
+   "self-service"
+  ],
+  "outcome": "Fix first, no ticket",
+  "team": "Hardware",
+  "a": "Sure, let's try these steps: 1. Unplug the mouse (or remove its USB receiver) and plug it back in. 2. If it's wireless, replace or recharge the batteries. 3. Try the mouse on a different USB port or another computer. 4. Update or reinstall the mouse driver via Device Manager. Did this get your mouse working?"
  }
 ];
 
