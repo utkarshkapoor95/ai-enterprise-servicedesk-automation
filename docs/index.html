@@ -101,8 +101,8 @@
   <p class="lead">Employees chat in any words or language. The AI asks what is wrong, gives a tested fix first, and opens a real ServiceNow ticket only when the fix fails or it is urgent. Built in n8n, connected to ServiceNow.</p>
   <div class="cta"><a class="btn primary" href="#demo">Try the demo chat</a><a class="btn" href="#architecture">See the architecture</a></div>
   <div class="stats">
-    <div class="stat"><b>43</b><span>chat test runs recorded from real n8n runs</span></div>
-    <div class="stat"><b>36</b><span>real ServiceNow incidents opened while testing</span></div>
+    <div class="stat"><b>45</b><span>chat test runs recorded from real n8n runs</span></div>
+    <div class="stat"><b>38</b><span>real ServiceNow incidents opened while testing</span></div>
     <div class="stat"><b>P1 to P4</b><span>impact x urgency priority, same as ServiceNow</span></div>
     <div class="stat"><b>33</b><span>n8n nodes in version 3, the live workflow</span></div>
   </div>
@@ -200,7 +200,7 @@
 
 <section id="tickets"><div class="wrap">
   <h2>Recorded test runs</h2>
-  <p class="sub">Every row is a real run of the n8n workflow with synthetic messages. T1 to T12 ran on 21 Dec 2026, and ServiceNow's own priority matched the workflow's in every one. T13 to T18 ran on version 1 on 22 Dec 2026, after the updates that read answers in any words and remember the chat. T19 to T27 ran on 22 Dec 2026 on version 2 (19 nodes). T28 to T44 ran on 24 Dec 2026 on version 3, the 33-node workflow that now runs the live chat. ServiceNow's own priority matched for every ticket. T21, T26 and T27 were recorded just before two small wording fixes: every ticket reply now names the ticket, and words like "shortly" are removed. The INC numbers are real incidents in a ServiceNow developer instance.</p>
+  <p class="sub">Every row is a real run of the n8n workflow with synthetic messages. T1 to T12 ran on 21 Dec 2026, and ServiceNow's own priority matched the workflow's in every one. T13 to T18 ran on version 1 on 22 Dec 2026, after the updates that read answers in any words and remember the chat. T19 to T27 ran on 22 Dec 2026 on version 2 (19 nodes). T28 to T46 ran on 24 Dec 2026 on version 3, the 33-node workflow that now runs the live chat. ServiceNow's own priority matched for every ticket. T21, T26 and T27 were recorded just before two small wording fixes: every ticket reply now names the ticket, and words like "shortly" are removed. The INC numbers are real incidents in a ServiceNow developer instance.</p>
   <div class="card" style="overflow-x:auto"><table id="runs"><tr><th>Test</th><th>Employee message</th><th>Outcome</th><th>Priority</th><th>Team (group)</th><th>Article or ticket</th><th>Run</th></tr></table></div>
 </div></section>
 
@@ -796,6 +796,34 @@ const RUNS = [
   "outcome": "Fix first, no ticket",
   "team": "Hardware",
   "a": "Sure, let's try these steps: 1. Unplug the mouse (or remove its USB receiver) and plug it back in. 2. Try a different USB port. 3. If it's wireless, replace the batteries or recharge it. 4. Restart your computer. 5. Check Device Manager for any driver warnings and update the driver if needed. Did this get your mouse working?"
+ },
+ {
+  "id": "T45",
+  "ex": "989",
+  "session": "v3-T45",
+  "q": "Maine email mein ek link pe click karke apna password daal diya, ab mere account se logon ko ajeeb emails ja rahi hain. Aur haan, mera printer bhi kaam nahi kar raha.",
+  "tags": [
+   "security",
+   "P2",
+   "INC0010037"
+  ],
+  "outcome": "Hacked account: steps plus security ticket now; printer fix first",
+  "team": "IT Securities",
+  "a": "Security steps: 1. Immediately reset your password using the self-service reset page. 2. Sign out of all devices and apps, then sign back in with the new password. 3. Ensure MFA is enabled and report the suspicious email as phishing. Printer steps (KB0007): 1. Check the printer is on and no error or paper jam. 2. Verify you selected the correct printer name. 3. Clear the print queue and try printing again. 4. Remove and re-add the printer from the company list. Did these work? Us link pe dobara click na karein, aur us email ko phishing ke roop mein report karein. Maine IT Securities team ke liye high priority security ticket INC0010037 khol diya hai."
+ },
+ {
+  "id": "T46",
+  "ex": "990",
+  "session": "v3-T46",
+  "q": "I clicked a link in an email and typed my password, now people are getting strange emails from my account. Also my printer is not working.",
+  "tags": [
+   "security",
+   "P2",
+   "INC0010038"
+  ],
+  "outcome": "Hacked account: steps plus security ticket now; printer fix first",
+  "team": "IT Securities",
+  "a": "1. Immediately change your password using the self-service reset page. 2. Sign out of all devices and apps, then sign back in with the new password. 3. Ensure MFA is enabled for your account. 4. Report the suspicious email as phishing in Outlook. Printer steps: 1. Verify the printer is powered on and shows no error or jam. 2. Make sure you selected the correct printer. 3. Open the print queue, cancel any stuck jobs, then try printing again. 4. If still no luck, remove the printer and re-add it from the company printer list. Please do not click that link again, and report the email as phishing. I have opened a high priority security ticket INC0010038 with the IT Securities team."
  }
 ];
 
